@@ -82,3 +82,4 @@ jobs:
           bash db/tests/run_membership.sh
           bash db/tests/run_membership_admin.sh
           bash db/tests/run_membership_full_catalog.sh
+          bash db/tests/run_final_privileges.sh
