@@ -217,7 +217,8 @@ def verify_access_token(
         _deny()
     # Distinct domain, unambiguous framing, no reliance on email or client scope.
     framed = json.dumps([policy.issuer, subject], ensure_ascii=True, separators=(",", ":"))
-    subject_id = "oidc-" + hashlib.sha256(
-        b"CEPHAS-LOGISTICSOS-SUBJECT-V1\x00" + framed.encode("ascii")
-    ).hexdigest()
+    subject_id = (
+        "oidc-"
+        + hashlib.sha256(b"CEPHAS-LOGISTICSOS-SUBJECT-V1\x00" + framed.encode("ascii")).hexdigest()
+    )
     return VerifiedIdentity(policy.issuer, subject, subject_id, exp)
