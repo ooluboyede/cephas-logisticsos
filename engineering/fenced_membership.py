@@ -44,8 +44,7 @@ class PrimaryBinding:
                 len(labels) >= 2
                 and len(self.hostname) <= 253
                 and all(
-                    re.fullmatch(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?", label)
-                    for label in labels
+                    re.fullmatch(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?", label) for label in labels
                 )
                 and not labels[-1].isdigit()
             )
