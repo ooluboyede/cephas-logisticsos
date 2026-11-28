@@ -62,7 +62,13 @@ deny cephas_membership_admin 42501 "SELECT membership.enrol('member1','ASSOCA','
 deny cephas_membership_admin 42501 "SELECT membership.change_state('$old',3,true,'old-reactivation')"
 [[ "$(change "SELECT membership.change_state('$new',1,true,'admin-refresh')")" == 2 ]]
 deny cephas_membership_admin 42501 "SELECT membership.change_state('$new',1,false,'stale-revoke')"
-deny cephas_membership_admin 23505 "SELECT membership.change_state('$new',2,false,'admin-refresh')"
+# Current reference replay is rejected by the BEFORE transition guard (42501).
+deny cephas_membership_admin 42501 "SELECT membership.change_state('$new',2,false,'admin-refresh')"
+# A different, previously consumed reference reaches the atomic audit uniqueness guard (23505).
+deny cephas_membership_admin 23505 "SELECT membership.change_state('$new',2,false,'admin-reenrol')"
+# Both denials must leave the current state and audit history untouched.
+[[ "$(admin -Atqc "SELECT count(*) FROM membership.change_audit WHERE generation='$new'")" == 2 ]]
+[[ "$(admin -Atqc "SELECT count(*) FROM membership.change_audit WHERE generation='$new' AND revision=2 AND active AND change_ref='admin-refresh'")" == 1 ]]
 [[ "$(lookup "SELECT revision||':'||active::text FROM membership.subject_scope WHERE generation='$new'")" == '2:true' ]]
 change "BEGIN; SELECT membership.change_state('$new',2,false,'admin-rollback'); ROLLBACK;"
 [[ "$(lookup "SELECT revision||':'||active::text FROM membership.subject_scope WHERE generation='$new'")" == '2:true' ]]
