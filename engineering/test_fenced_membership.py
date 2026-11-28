@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import replace
 from pathlib import Path
 from unittest.mock import MagicMock, patch
@@ -53,22 +54,26 @@ def driver(binding: PrimaryBinding) -> MagicMock:
 
 
 @pytest.mark.parametrize(
-    "changes",
+    "mutate",
     [
-        {"hostname": "db.example.test,other.example.test"},
-        {"hostname": "127.0.0.1"},
-        {"address": "127.0.0.1"},
-        {"address": "169.254.169.254"},
-        {"address": "10.20.30.40,10.20.30.41"},
-        {"epoch": True},
-        {"port": 0},
-        {"fence_ref": ""},
-        {"ca_file": "relative.pem"},
+        pytest.param(
+            lambda b: replace(b, hostname="db.example.test,other.example.test"), id="multi-host"
+        ),
+        pytest.param(lambda b: replace(b, hostname="127.0.0.1"), id="ip-hostname"),
+        pytest.param(lambda b: replace(b, address="127.0.0.1"), id="loopback"),
+        pytest.param(lambda b: replace(b, address="169.254.169.254"), id="link-local"),
+        pytest.param(lambda b: replace(b, address="10.20.30.40,10.20.30.41"), id="multi-address"),
+        pytest.param(lambda b: replace(b, epoch=True), id="boolean-epoch"),
+        pytest.param(lambda b: replace(b, port=0), id="invalid-port"),
+        pytest.param(lambda b: replace(b, fence_ref=""), id="empty-fence"),
+        pytest.param(lambda b: replace(b, ca_file="relative.pem"), id="relative-ca"),
     ],
 )
-def test_invalid_configuration(binding: PrimaryBinding, changes: dict[str, object]) -> None:
+def test_invalid_configuration(
+    binding: PrimaryBinding, mutate: Callable[[PrimaryBinding], PrimaryBinding]
+) -> None:
     with pytest.raises(AuthenticationDenied):
-        replace(binding, **changes)
+        mutate(binding)
 
 
 def test_transport_contract(binding: PrimaryBinding) -> None:

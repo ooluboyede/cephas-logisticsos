@@ -7,3 +7,7 @@ The external authority callback is a trusted integration contract, NOT implement
 ## CI #280 remediation
 
 Exact head 5557ca37065161336348316d8535e7d7a7c5f35a: PostgreSQL job passed, including existing real Psycopg membership/revocation qualification; R-26 and Ruff lint passed. Ruff format reported one generator-expression layout in fenced_membership.py. Applied exact formatter diff, no validation semantics changed. Mypy and pytest were skipped on that run. Local Psycopg, Ruff and Mypy unavailable as confirmed by module discovery. Corrected exact-head CI is required before progressing to live TLS. No independent acceptance or merge.
+
+## CI #281 remediation
+
+Exact head dd6b1684b2c215683c8441a9a1ac36ee2dde9f7c: R-26, Ruff lint/format and mypy src passed. Mypy engineering rejected the heterogeneous dict[str, object] expanded into dataclasses.replace for PrimaryBinding; the generated typed signature expects field-specific str/int values. Replace the test's untyped keyword expansion with nine explicitly named mutation callables using the same values and expected AuthenticationDenied outcome. No production connector semantics, tests removed, ignore directives or type-check settings changed. Pytest was skipped on #281. Corrected exact-head CI required; no local execution claimed, independent acceptance or merge.
