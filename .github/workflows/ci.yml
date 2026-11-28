@@ -55,6 +55,8 @@ jobs:
           POSTGRES_DB: cephas_t02_test
           POSTGRES_PASSWORD: cephas-ci-disposable-bootstrap
           POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256 --auth-local=trust
+        ports:
+          - 5432/tcp
         options: >-
           --health-cmd "pg_isready -U postgres -d cephas_t02_test"
           --health-interval 5s
@@ -63,9 +65,16 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Set up Python for PostgreSQL driver qualification
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install PostgreSQL integration dependencies
+        run: python -m pip install -e ".[dev]"
       - name: Execute real PostgreSQL foundation tests
         env:
           PG16_CONTAINER_ID: ${{ job.services.postgres.id }}
+          CEPHAS_PG_PORT: ${{ job.services.postgres.ports[5432] }}
           REVIEW_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           printf 'Review head: %s\n' "$REVIEW_HEAD_SHA"
@@ -83,3 +92,4 @@ jobs:
           bash db/tests/run_membership_admin.sh
           bash db/tests/run_membership_full_catalog.sh
           bash db/tests/run_final_privileges.sh
+          bash db/tests/run_pg_membership_integration.sh
