@@ -81,3 +81,4 @@ jobs:
           bash db/tests/run_role_inventory.sh
           bash db/tests/run_membership.sh
           bash db/tests/run_membership_admin.sh
+          bash db/tests/run_membership_full_catalog.sh
