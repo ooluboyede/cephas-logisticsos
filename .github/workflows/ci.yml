@@ -93,3 +93,4 @@ jobs:
           bash db/tests/run_membership_full_catalog.sh
           bash db/tests/run_final_privileges.sh
           bash db/tests/run_pg_membership_integration.sh
+          bash db/tests/run_pg_tls_integration.sh
