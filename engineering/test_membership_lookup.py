@@ -147,3 +147,18 @@ def test_initial_decision() -> None:
     decision = auth.authorize("credential", "T1", "B1", "op1")
     assert decision.membership.subject_id == "oidc-subject"
     assert decision.started_at == 10.0 and decision.operation_id == "op1"
+    assert decision.checked_at == 10.0 and decision.wall_checked_at == 1000.0
+    assert decision.credential_deadline == 110.0
+
+
+def test_initial_authorization_denies_stalled_wall_past_expiry() -> None:
+    ticks = iter([10.0, 12.0])
+    lookup = PrimaryMembershipLookup(lambda: Driver([ROW]), database="cephas_t02_test")
+    auth = InitialAuthorization(
+        lambda _: VerifiedIdentity("https://id.example.test", "sub", "oidc-subject", 1002),
+        lookup,
+        wall=lambda: 1000.0,
+        monotonic=lambda: next(ticks),
+    )
+    with pytest.raises(AuthenticationDenied):
+        auth.authorize("credential", "T1", "B1", "op1")
