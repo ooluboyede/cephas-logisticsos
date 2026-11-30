@@ -88,6 +88,8 @@ def exercise(directory: Path, mode: str) -> None:
         "fixture-secret",
         str(directory / "ca.pem"),
     )
+    if any(name.startswith("PG") for name in os.environ):
+        raise RuntimeError("unexpected ambient PG environment in TLS fixture")
     password = os.environ["CEPHAS_PG_LOOKUP_PASSWORD"]
 
     def lookup(target: PrimaryBinding, secret: str = password) -> FencedMembershipLookup:
@@ -120,6 +122,45 @@ def exercise(directory: Path, mode: str) -> None:
             if expected not in str(exc).lower():
                 raise AssertionError("unexpected TLS rejection reason") from None
 
+    def raw_positive() -> None:
+        # Independent positive control distinguishes libpq transport from connector policy.
+        try:
+            with psycopg.connect(
+                host=binding.hostname,
+                hostaddr=binding.address,
+                port=binding.port,
+                dbname=binding.database,
+                user="cephas_membership",
+                password=password,
+                sslmode="verify-full",
+                sslrootcert=binding.ca_file,
+                ssl_min_protocol_version="TLSv1.2",
+                gssencmode="disable",
+                channel_binding="require",
+                target_session_attrs="read-write",
+                connect_timeout=5,
+                autocommit=True,
+            ) as connection:
+                assert connection.pgconn.ssl_in_use
+                assert connection.execute(
+                    "SELECT current_database(), session_user, pg_is_in_recovery()"
+                ).fetchone() == (binding.database, "cephas_membership", False)
+        except psycopg.OperationalError as exc:
+            # Never emit connection strings, passwords or unclassified driver messages.
+            message = str(exc).lower()
+            reasons = (
+                "certificate verify failed",
+                "does not match",
+                "channel binding",
+                "password authentication failed",
+                "connection refused",
+                "timeout",
+                "rejects connection",
+            )
+            reason = next((item for item in reasons if item in message), "unclassified")
+            raise AssertionError(f"raw TLS positive control failed: {reason}") from None
+        print("Raw TLS positive control passed")
+
     if mode == "expired":
         raw_denial(binding, "certificate verify failed")
         deny(lookup(binding))
@@ -127,6 +168,7 @@ def exercise(directory: Path, mode: str) -> None:
         raw_denial(binding, "channel binding")
         deny(lookup(binding))
     elif mode == "valid":
+        raw_positive()
         assert lookup(binding).read(SUBJECT, "ASSOCA", "1").generation == GEN
         wrong_host = replace(binding, hostname="wrong.fixture.test")
         raw_denial(wrong_host, "does not match")

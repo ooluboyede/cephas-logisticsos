@@ -15,7 +15,11 @@ export CEPHAS_TLS_ADDRESS="$(docker inspect --format '{{range .NetworkSettings.N
 export CEPHAS_PG_LOOKUP_PASSWORD="$(openssl rand -hex 32)"
 printf '::add-mask::%s\n' "$CEPHAS_PG_LOOKUP_PASSWORD"
 printf "ALTER ROLE cephas_membership PASSWORD '%s';\n" "$CEPHAS_PG_LOOKUP_PASSWORD" | admin >/dev/null
-python -m engineering.pg_tls_integration generate "$tmp"
+# Keep orchestration variables in the shell, not the libpq-facing process.
+fixture_python() {
+    env -u PG16_CONTAINER_ID python -m engineering.pg_tls_integration "$@"
+}
+fixture_python generate "$tmp"
 docker cp "$tmp/server.key" "$PG16_CONTAINER_ID:/tmp/cephas-tls.key"
 docker cp "$tmp/server.pem" "$PG16_CONTAINER_ID:/tmp/cephas-tls.pem"
 docker exec "$PG16_CONTAINER_ID" chown postgres:postgres /tmp/cephas-tls.key /tmp/cephas-tls.pem
@@ -30,19 +34,19 @@ reload() {
 }
 reload
 admin -Atqc 'SHOW ssl' | grep -Fx on
-python -m engineering.pg_tls_integration valid "$tmp"
+fixture_python valid "$tmp"
 docker cp "$tmp/expired.pem" "$PG16_CONTAINER_ID:/tmp/cephas-tls.pem"
 reload
-python -m engineering.pg_tls_integration expired "$tmp"
+fixture_python expired "$tmp"
 docker cp "$tmp/server.pem" "$PG16_CONTAINER_ID:/tmp/cephas-tls.pem"
 reload
-python -m engineering.pg_tls_integration valid "$tmp"
+fixture_python valid "$tmp"
 docker exec -u postgres "$PG16_CONTAINER_ID" sh -eu -c 'sed -i "s|^hostssl cephas_t02_test cephas_membership 0.0.0.0/0 scram-sha-256$|hostssl cephas_t02_test cephas_membership 0.0.0.0/0 trust|" "$PGDATA/pg_hba.conf"'
 reload
-python -m engineering.pg_tls_integration no-binding "$tmp"
+fixture_python no-binding "$tmp"
 docker exec -u postgres "$PG16_CONTAINER_ID" sh -eu -c 'sed -i "s|^hostssl cephas_t02_test cephas_membership 0.0.0.0/0 trust$|hostssl cephas_t02_test cephas_membership 0.0.0.0/0 scram-sha-256|" "$PGDATA/pg_hba.conf"'
 reload
-python -m engineering.pg_tls_integration valid "$tmp"
+fixture_python valid "$tmp"
 admin < db/tests/0006_final_role_inventory.sql
 admin < db/tests/0006_membership_full_catalog.sql
 echo 'T-02.2E.2C.3B real TLS and channel binding qualification passed'
