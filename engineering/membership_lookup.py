@@ -112,6 +112,9 @@ class InitialDecision:
     expires_at: int
     started_at: float
     operation_id: str
+    checked_at: float
+    wall_checked_at: float
+    credential_deadline: float
 
 
 class InitialAuthorization:
@@ -143,6 +146,20 @@ class InitialAuthorization:
                 or not 0 <= wall_start <= wall_end < identity.expires_at
             ):
                 raise _denied()
-            return InitialDecision(membership, identity.expires_at, start, operation_id)
+            credential_deadline = min(
+                start + (identity.expires_at - wall_start),
+                end + (identity.expires_at - wall_end),
+            )
+            if not math.isfinite(credential_deadline) or end >= credential_deadline:
+                raise _denied()
+            return InitialDecision(
+                membership,
+                identity.expires_at,
+                start,
+                operation_id,
+                end,
+                wall_end,
+                credential_deadline,
+            )
         except Exception:
             raise _denied() from None
