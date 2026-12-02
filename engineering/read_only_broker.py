@@ -99,10 +99,10 @@ class ReadOnlyBroker:
                 raise _deny()
             decision = self._authorize(token, tenant, unit, operation_id)
             member = decision.membership
-            if (
-                (member.tenant_id, member.business_unit_id) != (tenant, unit)
-                or decision.operation_id != operation_id
-            ):
+            if (member.tenant_id, member.business_unit_id) != (
+                tenant,
+                unit,
+            ) or decision.operation_id != operation_id:
                 raise _deny()
             window = FreshnessWindow(
                 decision, self._read, wall=self._wall, monotonic=self._monotonic
