@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import secrets
 from uuid import UUID
 
 import psycopg
@@ -49,6 +50,7 @@ class Recorder:
 class Fixture:
     def __init__(self, writer: psycopg.Connection[tuple[object, ...]]) -> None:
         self.writer = writer
+        self.fixture_credential = secrets.token_urlsafe(32)
         self.routes = {
             "ASSOCA": ScopeRoute(
                 DATABASE, ROLE_A, int(os.environ["CEPHAS_BROKER_OID_A"]), "ASSOCA", "1"
@@ -85,10 +87,9 @@ class Fixture:
             monotonic=lambda: self.tick,
         )
 
-    @staticmethod
-    def verify(token: str) -> VerifiedIdentity:
+    def verify(self, token: str) -> VerifiedIdentity:
         # Synthetic verified identity fixture, not a live identity provider.
-        if token != "fixture":
+        if not secrets.compare_digest(token, self.fixture_credential):
             raise AuthenticationDenied("credential denied")
         return VerifiedIdentity("https://id.fixture.test", "broker", SUBJECT, 1100)
 
@@ -120,7 +121,7 @@ class Fixture:
     def run(self, tenant: str, unit: str = "1", entity: str = ENTITY) -> str | None:
         self.reads = 0
         self.tick = 10.0
-        return self.broker.read_entity("fixture", tenant, unit, "broker-op", entity)
+        return self.broker.read_entity(self.fixture_credential, tenant, unit, "broker-op", entity)
 
     def denied(
         self, tenant: str, unit: str, mode: str, *, submitted_read: bool, opens: bool = True
