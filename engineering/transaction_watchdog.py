@@ -31,8 +31,9 @@ class DeadlineWatchdog:
 
     Trusted adapters return True only on independently confirmed exact-backend
     quiescence, not merely acceptance of a cancellation or termination request.
-    Callbacks must be bounded; they execute outside the state lock. This reference
-    does not enforce adapter deadlines or itself terminate PostgreSQL backends.
+    Recovery observation is bounded outside the state lock. Timed-out callbacks
+    may still run; adapters must target a non-reusable backend identity and be safe
+    under overlap. This reference does not itself terminate PostgreSQL backends.
     """
 
     def __init__(
@@ -43,7 +44,14 @@ class DeadlineWatchdog:
         *,
         wall: Callable[[], float] = time.time,
         monotonic: Callable[[], float] = time.monotonic,
+        cancel_timeout: float = 1.0,
+        terminate_timeout: float = 2.0,
     ) -> None:
+        for budget in (cancel_timeout, terminate_timeout):
+            if type(budget) not in (int, float) or not math.isfinite(budget) or not 0 < budget <= 5:
+                raise ValueError("invalid recovery budget")
+        self._cancel_timeout = cancel_timeout
+        self._terminate_timeout = terminate_timeout
         self._decision = decision
         self._cancel = cancel
         self._terminate = terminate
@@ -117,11 +125,27 @@ class DeadlineWatchdog:
             self._wake.set()
 
     @staticmethod
-    def _confirmed(callback: Callable[[], bool]) -> bool:
+    def _confirmed(callback: Callable[[], bool], timeout: float) -> bool:
+        # Use real elapsed time, independent of the injected authorization clock.
+        deadline = time.monotonic() + timeout
+        completed = threading.Event()
+        outcome: list[tuple[bool, float]] = []
+
+        def invoke() -> None:
+            try:
+                confirmed = time.monotonic() < deadline and callback() is True
+            except BaseException:
+                confirmed = False
+            outcome.append((confirmed, time.monotonic()))
+            completed.set()
+
         try:
-            return callback() is True
+            threading.Thread(target=invoke, daemon=True).start()
         except Exception:
             return False
+        if not completed.wait(max(0.0, deadline - time.monotonic())):
+            return False
+        return bool(outcome and outcome[0][0] and outcome[0][1] < deadline)
 
     def _monitor(self) -> None:
         try:
@@ -132,9 +156,9 @@ class DeadlineWatchdog:
                         break
                 self._wake.wait(0.05)
             if state is WatchdogState.QUARANTINED:
-                if self._confirmed(self._cancel):
+                if self._confirmed(self._cancel, self._cancel_timeout):
                     recovery = Recovery.CANCEL_CONFIRMED
-                elif self._confirmed(self._terminate):
+                elif self._confirmed(self._terminate, self._terminate_timeout):
                     recovery = Recovery.TERMINATION_CONFIRMED
                 else:
                     recovery = Recovery.UNRESOLVED
