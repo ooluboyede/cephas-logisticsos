@@ -27,6 +27,8 @@ def watchdog(
     terminate: Callable[[], bool],
     *,
     deadline: float = 110.0,
+    cancel_timeout: float = 1.0,
+    terminate_timeout: float = 2.0,
 ) -> DeadlineWatchdog:
     return DeadlineWatchdog(
         InitialDecision(MEMBER, 1100, 10.0, "op1", 10.0, 1000.0, deadline),
@@ -34,6 +36,8 @@ def watchdog(
         terminate,
         wall=lambda: clock.wall,
         monotonic=lambda: clock.tick,
+        cancel_timeout=cancel_timeout,
+        terminate_timeout=terminate_timeout,
     )
 
 
@@ -131,3 +135,65 @@ def test_blocked_cancel_does_not_block_worker_denial() -> None:
         release.set()
         guard.abort()
         assert guard.wait(2)
+
+
+@pytest.mark.parametrize("confirmed", [True, False])
+def test_cancel_timeout_escalates_without_waiting_for_callback(confirmed: bool) -> None:
+    clock = Clock()
+    entered = threading.Event()
+    release = threading.Event()
+    returned = threading.Event()
+
+    def cancel() -> bool:
+        entered.set()
+        release.wait(3)
+        returned.set()
+        return True
+
+    guard = watchdog(clock, cancel, lambda: confirmed, cancel_timeout=0.1)
+    try:
+        guard.abort()
+        assert entered.wait(2)
+        assert guard.wait(2)
+        assert not returned.is_set()
+        expected = Recovery.TERMINATION_CONFIRMED if confirmed else Recovery.UNRESOLVED
+        assert guard.snapshot() == (WatchdogState.QUARANTINED, expected)
+        release.set()
+        assert returned.wait(2)
+        assert guard.snapshot() == (WatchdogState.QUARANTINED, expected)
+        with pytest.raises(AuthenticationDenied):
+            guard.check()
+    finally:
+        release.set()
+        guard.wait(2)
+
+
+def test_termination_timeout_remains_unresolved() -> None:
+    clock = Clock()
+    entered = threading.Event()
+    release = threading.Event()
+
+    def terminate() -> bool:
+        entered.set()
+        return release.wait(3)
+
+    guard = watchdog(clock, lambda: False, terminate, terminate_timeout=0.1)
+    try:
+        guard.abort()
+        assert entered.wait(2)
+        assert guard.wait(2)
+        assert guard.snapshot() == (WatchdogState.QUARANTINED, Recovery.UNRESOLVED)
+        with pytest.raises(AuthenticationDenied):
+            guard.finish()
+    finally:
+        release.set()
+        guard.wait(2)
+
+
+@pytest.mark.parametrize("budget", [0.0, -1.0, float("nan"), float("inf"), 5.01])
+def test_invalid_recovery_budget(budget: float) -> None:
+    clock = Clock()
+    with pytest.raises(ValueError, match="invalid recovery budget"):
+        watchdog(clock, lambda: True, lambda: True, cancel_timeout=budget)
+    with pytest.raises(ValueError, match="invalid recovery budget"):
+        watchdog(clock, lambda: True, lambda: True, terminate_timeout=budget)
