@@ -1,5 +1,6 @@
 """Disposable PG16 reconciliation tests; synthetic acknowledgement loss."""
 
+from collections.abc import Callable
 from dataclasses import replace
 from time import time
 from uuid import uuid4
@@ -13,7 +14,7 @@ from engineering.recovery_journal_reconciliation import JournalOutcome, JournalR
 from engineering.test_recovery_evidence import REQUEST
 
 
-def qualify(dsn: str) -> None:
+def qualify(connect: Callable[[], psycopg.Connection[tuple[object, ...]]]) -> None:
     key = Ed25519PrivateKey.generate()
     issuer = uuid4()
     public = key.public_key().public_bytes_raw()
@@ -23,9 +24,6 @@ def qualify(dsn: str) -> None:
     now = int(time())
     auth = Authorization(request, issuer, uuid4(), now - 1, now + 59)
     signature = key.sign(auth.signing_bytes())
-
-    def connect() -> psycopg.Connection[tuple[object, ...]]:
-        return psycopg.connect(dsn, connect_timeout=3)
 
     def offline() -> psycopg.Connection[tuple[object, ...]]:
         raise psycopg.OperationalError("synthetic unavailable connection")
@@ -83,9 +81,3 @@ def qualify(dsn: str) -> None:
     assert reconcile(missing) is JournalOutcome.UNRESOLVED
     print("RECOVERY_RECONCILIATION_FIXTURE=PASS")
     print("SYNTHETIC_ACK_LOSS_AND_OUTAGE_ONLY_NO_RETRY_OR_EXECUTION_AUTHORITY")
-
-
-if __name__ == "__main__":
-    import os
-
-    qualify(os.environ["CEPHAS_RECOVERY_FIXTURE_DSN"])

@@ -1,5 +1,6 @@
 """Real PostgreSQL signed-admission fixture, invoked explicitly by CI."""
 
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 from hashlib import sha256
@@ -14,16 +15,13 @@ from engineering.recovery_authorization import Authorization, AuthorizationDenie
 from engineering.test_recovery_evidence import REQUEST
 
 
-def qualify(dsn: str) -> None:
+def qualify(connect: Callable[[], psycopg.Connection[tuple[object, ...]]]) -> None:
     key = Ed25519PrivateKey.generate()
     issuer = uuid4()
     target = replace(REQUEST.target, tenant="A", unit="1")
     request = replace(REQUEST, target=target, attempt_id=uuid4())
     now = int(time())
     auth = Authorization(request, issuer, uuid4(), now - 1, now + 59)
-
-    def connect() -> psycopg.Connection[tuple[object, ...]]:
-        return psycopg.connect(dsn, connect_timeout=3)
 
     def adapter() -> DurableAdmission:
         return DurableAdmission(
@@ -97,10 +95,4 @@ def qualify(dsn: str) -> None:
     else:
         raise AssertionError("unavailable journal accepted")
     print("SIGNED_JOURNAL_FIXTURE=PASS")
-    print("NO_TLS_OR_REAL_OUTAGE_OR_PROCESS_TERMINATION_QUALIFICATION")
-
-
-if __name__ == "__main__":
-    import os
-
-    qualify(os.environ["CEPHAS_RECOVERY_FIXTURE_DSN"])
+    print("NO_REAL_OUTAGE_OR_PROCESS_TERMINATION_QUALIFICATION")
