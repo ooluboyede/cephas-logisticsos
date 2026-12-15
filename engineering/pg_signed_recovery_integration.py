@@ -49,7 +49,10 @@ def qualify(dsn: str) -> None:
     initial = count()
     denied(auth, Ed25519PrivateKey.generate().sign(auth.signing_bytes()))
     denied(replace(auth, nonce=uuid4()), sign(auth))
-    denied(replace(auth, issuer=uuid4()), sign(replace(auth, issuer=uuid4())))
+    wrong_issuer = replace(auth, issuer=uuid4())
+    denied(wrong_issuer, sign(wrong_issuer))
+    wrong_controller = replace(auth, request=replace(request, controller=uuid4()))
+    denied(wrong_controller, sign(wrong_controller))
     expired = replace(auth, issued_at=now - 60, expires_at=now - 1)
     denied(expired, sign(expired))
     for wrong_target in (replace(target, tenant="B"), replace(target, unit="2")):
