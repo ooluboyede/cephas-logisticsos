@@ -46,9 +46,10 @@ def qualify(dsn: str) -> None:
         assert reconcile(auth) is JournalOutcome.PERSISTED
 
     assert reconcile(replace(auth, nonce=uuid4())) is JournalOutcome.CONFLICT
-    assert reconcile(
-        replace(auth, request=replace(request, attempt_id=uuid4()))
-    ) is JournalOutcome.CONFLICT
+    assert (
+        reconcile(replace(auth, request=replace(request, attempt_id=uuid4())))
+        is JournalOutcome.CONFLICT
+    )
     unavailable = JournalReconciler(issuer, request.controller, public, offline)
     assert unavailable.reconcile(auth, signature, request) is JournalOutcome.UNRESOLVED
     try:
