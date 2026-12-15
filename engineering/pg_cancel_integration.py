@@ -132,8 +132,7 @@ def wait_for_sleep(
     deadline = time.monotonic() + 3.0
     while time.monotonic() < deadline:
         row = observer.execute(
-            "SELECT state, wait_event FROM pg_stat_activity "
-            "WHERE pid=%s AND backend_start=%s",
+            "SELECT state, wait_event FROM pg_stat_activity WHERE pid=%s AND backend_start=%s",
             (identity.pid, identity.started_at),
         ).fetchone()
         if row == ("active", "PgSleep"):
