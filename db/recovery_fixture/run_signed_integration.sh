@@ -20,3 +20,4 @@ printf "ALTER ROLE recovery_fixture_a PASSWORD '%s';\n" "$password" | \
   -v ON_ERROR_STOP=1 >/dev/null
 export CEPHAS_RECOVERY_FIXTURE_DSN="host=127.0.0.1 port=$CEPHAS_PG_PORT dbname=cephas_recovery_fixture user=recovery_fixture_a password=$password sslmode=disable"
 python -m engineering.pg_signed_recovery_integration
+python -m engineering.pg_recovery_reconciliation
