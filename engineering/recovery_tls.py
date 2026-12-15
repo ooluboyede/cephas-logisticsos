@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass, replace
 from pathlib import Path
+from secrets import token_hex
 
 import psycopg
 
@@ -48,7 +49,7 @@ class RecoveryTLS:
         for candidate in (
             replace(self, hostname="wrong.fixture.test"),
             replace(self, ca_file=wrong_ca),
-            replace(self, password="incorrect-fixture-password"),
+            replace(self, password=token_hex(32)),
         ):
             try:
                 with candidate.connect():

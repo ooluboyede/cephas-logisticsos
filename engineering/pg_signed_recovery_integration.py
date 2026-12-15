@@ -1,7 +1,7 @@
 """Real PostgreSQL signed-admission fixture, invoked explicitly by CI."""
 
-from concurrent.futures import ThreadPoolExecutor
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 from hashlib import sha256
 from time import time
@@ -95,5 +95,4 @@ def qualify(connect: Callable[[], psycopg.Connection[tuple[object, ...]]]) -> No
     else:
         raise AssertionError("unavailable journal accepted")
     print("SIGNED_JOURNAL_FIXTURE=PASS")
-    print("NO_TLS_OR_REAL_OUTAGE_OR_PROCESS_TERMINATION_QUALIFICATION")
-
+    print("NO_REAL_OUTAGE_OR_PROCESS_TERMINATION_QUALIFICATION")

@@ -81,4 +81,3 @@ def qualify(connect: Callable[[], psycopg.Connection[tuple[object, ...]]]) -> No
     assert reconcile(missing) is JournalOutcome.UNRESOLVED
     print("RECOVERY_RECONCILIATION_FIXTURE=PASS")
     print("SYNTHETIC_ACK_LOSS_AND_OUTAGE_ONLY_NO_RETRY_OR_EXECUTION_AUTHORITY")
-
