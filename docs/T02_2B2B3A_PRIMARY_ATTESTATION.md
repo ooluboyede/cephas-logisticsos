@@ -1,0 +1,5 @@
+# Gate T-02.2E.3C.2B.2B.3A — Primary attestation reference
+
+This non-executing fixture verifies two separately configured Ed25519 keys and actor IDs, a fresh one-shot challenge, the exact signed authorization digest, deployment/primary/epoch equality, and short validity windows. The existing admission signature verifier is reused only for cryptographic and request checks; it is not a durable journal admission. A successful check returns no capability.
+
+The caller supplies the independently trusted expected request and current primary. This fixture does not establish their authoritative provenance, independently hosted witness identity, atomic epoch fencing, persistent execution claims, PID lifetime handles, privilege enforcement, or real process termination. A new challenge does not prevent repeated separately signed authorizations. Direct journal writer bypass is not closed. No production migrations or privilege changes are made. The tests use synthetic keys and primary identities. Live authority binding, durable claim, actual transport interruption, restart behavior and isolated execution are separate requirements before any recovery action may be permitted.
