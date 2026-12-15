@@ -1,0 +1,7 @@
+# Gate T-02.2E.3C.2B.2B.3B.1 — primary registry and transaction fence fixture
+
+The disposable PostgreSQL 16 fixture models a single synthetic deployment. A dedicated authority can transition the registry only by compare-and-swap, with an automatically incremented epoch. The scoped reader can validate an exact primary and epoch while holding a row-level share lock until its transaction ends. Neither role receives direct table privileges. The existing admission journal is unchanged. The test uses a network-disabled container and local socket trust; it is not a production authentication mechanism.
+
+A fence is valid only within the transaction that holds the row lock. Returning `true` is diagnostic, not an execution capability. The registry is not tied to a real HA control plane, server system identity, independently authenticated witness, or a signed admission. It does not establish fencing across physical failover, TLS for registry calls, direct journal-writer bypass prevention, persistent execution claims, PID handles, or actual termination. Those remain mandatory before any privileged recovery. Superuser and owner administration are trusted fixture setup boundaries. No customer database or production migration is touched.
+
+Local and hosted qualification exercise role isolation, stale and wrong identity rejection, rollback, row-lock contention, concurrent compare-and-swap, and persistence across restart of the same disposable database. No claim is made about replicated failover or monotonicity across restored backups.
