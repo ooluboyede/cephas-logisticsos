@@ -1,0 +1,7 @@
+# Gate T-02.2E.3C.2B.2B.3B.2 — authenticated primary registry fixture
+
+The diagnostic verifier uses the qualified TLS connection factory, takes the existing registry share lock in a transaction, checks the signed one-shot primary attestation, compares exact journal evidence (including nonce, attempt, scope, signature and digest), and checks the database clock before returning. It consumes the local challenge even when the database fails. The lock is released on transaction exit; no execution or retry capability is returned.
+
+The disposable authority role connects over verified TLS with mandatory SCRAM channel binding. Tests cover missing evidence, valid evidence, one-shot reuse, bad witness signature, conflicting nonce, incorrect TLS credential, actual row-lock contention and rollback, and stale versus current primary after a committed registry transition. Local testing uses a fresh container with a loopback-only published port and cached image; hosted testing reuses the existing PostgreSQL job and disposable TLS fixture. No production migration is changed.
+
+The configured endpoint, expected request, issuer/witness keys and synthetic registry bootstrap are trusted fixture inputs. This does not establish physical HA fencing, independent witness service authentication, durable execution claims, resistance to a compromised journal writer, actual network interruption/restart reconciliation of signed evidence, or process lifetime binding. No process termination, privilege escalation or automatic retry is permitted.
