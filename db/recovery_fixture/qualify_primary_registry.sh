@@ -114,3 +114,4 @@ scalar restart_persistence "$A" t "$(fence "$WINNER" 9)"
 deny restart_stale "$A" P0001 "$(fence "$Q" 8)"
 echo PRIMARY_REGISTRY_FENCE_FIXTURE=PASS
 echo NO_LIVE_HA_AUTHORITY_OR_TLS_REGISTRY_INTEGRATION_OR_EXECUTION_AUTHORITY
+bash "$DIR/qualify_claim_registry.sh" "$EVIDENCE/claim-registry"
