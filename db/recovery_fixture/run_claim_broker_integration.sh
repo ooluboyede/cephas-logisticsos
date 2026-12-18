@@ -24,3 +24,5 @@ docker exec -u postgres "$PG16_CONTAINER_ID" sh -eu -c '{ printf "%s\n" "hostnos
 admin -Atqc 'SELECT pg_reload_conf()' | grep -Fx t
 sleep 2
 python -m engineering.pg_claim_broker_integration "$CERTS"
+admin < db/recovery_fixture/claim_verifier.sql
+python -m engineering.pg_claim_verifier_integration "$CERTS"
