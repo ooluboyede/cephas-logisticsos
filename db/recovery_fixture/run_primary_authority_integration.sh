@@ -22,4 +22,5 @@ export CEPHAS_PRIMARY_AUTHORITY_PASSWORD="$password"
 docker exec -u postgres "$PG16_CONTAINER_ID" sh -eu -c '{ printf "%s\n" "hostnossl cephas_recovery_fixture recovery_primary_authority 0.0.0.0/0 reject" "hostssl cephas_recovery_fixture recovery_primary_authority 0.0.0.0/0 scram-sha-256"; cat "$PGDATA/pg_hba.conf"; } > "$PGDATA/cephas-primary-hba-new"; cat "$PGDATA/cephas-primary-hba-new" > "$PGDATA/pg_hba.conf"; rm "$PGDATA/cephas-primary-hba-new"'
 admin -Atqc 'SELECT pg_reload_conf()' | grep -Fx t
 sleep 2
+bash db/recovery_fixture/run_claim_broker_integration.sh "$CERTS"
 python -m engineering.pg_primary_authority_integration "$CERTS"
