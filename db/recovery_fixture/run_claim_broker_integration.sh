@@ -26,3 +26,13 @@ sleep 2
 python -m engineering.pg_claim_broker_integration "$CERTS"
 admin < db/recovery_fixture/claim_verifier.sql
 python -m engineering.pg_claim_verifier_integration "$CERTS"
+admin < db/recovery_fixture/lifetime_binding.sql
+lifetime="$(openssl rand -hex 32)"
+[[ "$lifetime" =~ ^[a-f0-9]{64}$ ]]
+printf '::add-mask::%s\n' "$lifetime"
+printf "ALTER ROLE recovery_lifetime_writer PASSWORD '%s';\n" "$lifetime" | admin >/dev/null
+export CEPHAS_LIFETIME_WRITER_PASSWORD="$lifetime"
+docker exec -u postgres "$PG16_CONTAINER_ID" sh -eu -c '{ printf "%s\n" "hostnossl cephas_recovery_fixture recovery_lifetime_writer 0.0.0.0/0 reject" "hostssl cephas_recovery_fixture recovery_lifetime_writer 0.0.0.0/0 scram-sha-256"; cat "$PGDATA/pg_hba.conf"; } > "$PGDATA/cephas-lifetime-hba-new"; mv "$PGDATA/cephas-lifetime-hba-new" "$PGDATA/pg_hba.conf"'
+admin -Atqc 'SELECT pg_reload_conf()' | grep -Fx t
+sleep 2
+python -m engineering.pg_lifetime_binding_integration "$CERTS"
