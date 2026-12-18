@@ -13,7 +13,7 @@ from engineering.recovery_authorization import Authorization, AuthorizationDenie
 from engineering.recovery_evidence import RecoveryRequest
 from engineering.recovery_primary_attestation import PrimaryAttestation, PrimaryAttestationCheck
 
-ClaimRole = Literal["recovery_claim_writer", "recovery_claim_reader"]
+ClaimRole = Literal["recovery_claim_writer", "recovery_claim_reader", "recovery_lifetime_writer"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -25,7 +25,11 @@ class ClaimTLS:
     password: str
 
     def connect(self, role: ClaimRole) -> psycopg.Connection[tuple[object, ...]]:
-        if role not in ("recovery_claim_writer", "recovery_claim_reader"):
+        if role not in (
+            "recovery_claim_writer",
+            "recovery_claim_reader",
+            "recovery_lifetime_writer",
+        ):
             raise AuthorizationDenied("unexpected claim role")
         conn = psycopg.connect(
             host=self.hostname,
