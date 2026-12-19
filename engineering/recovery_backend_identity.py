@@ -117,6 +117,12 @@ class _HeldBackendSession:
 
     def verify(self, expected: BackendIdentity) -> None:
         """Require exact identity and two self samples around an independent read."""
+        with self._fenced_observation(expected):
+            pass
+
+    @contextmanager
+    def _fenced_observation(self, expected: BackendIdentity) -> Iterator[None]:
+        """Hold both fixture fences around a trusted diagnostic observation."""
         with self._lock:
             if self._retired:
                 raise AuthorizationDenied("backend session retired")
@@ -128,6 +134,8 @@ class _HeldBackendSession:
                     if _self_sample(self._conn, expected.primary) != expected:
                         raise AuthorizationDenied("backend initial identity mismatch")
                     with self._tls.connect(_ROLE) as observer:
+                        _observe_catalog(observer, expected)
+                        yield
                         _observe_catalog(observer, expected)
                         if _self_sample(self._conn, expected.primary) != expected:
                             raise AuthorizationDenied("backend final identity mismatch")
