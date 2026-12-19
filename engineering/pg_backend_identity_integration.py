@@ -96,10 +96,13 @@ def qualify(directory: Path) -> None:
     with reader.connect("recovery_claim_reader") as observer:
         while True:
             observer.execute("SELECT pg_catalog.pg_stat_clear_snapshot()")
-            if observer.execute(
-                "SELECT pid FROM pg_catalog.pg_stat_activity WHERE pid=%s",
-                (identity.pid,),
-            ).fetchone() is None:
+            if (
+                observer.execute(
+                    "SELECT pid FROM pg_catalog.pg_stat_activity WHERE pid=%s",
+                    (identity.pid,),
+                ).fetchone()
+                is None
+            ):
                 break
             if monotonic() >= deadline:
                 raise AssertionError("closed fixture session remained in catalog")
