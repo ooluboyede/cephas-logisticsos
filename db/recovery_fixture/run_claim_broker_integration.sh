@@ -37,3 +37,4 @@ admin -Atqc 'SELECT pg_reload_conf()' | grep -Fx t
 sleep 2
 python -m engineering.pg_lifetime_binding_integration "$CERTS"
 python -m engineering.pg_historical_lifetime_integration "$CERTS"
+python -m engineering.pg_backend_identity_integration "$CERTS"
